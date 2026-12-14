@@ -71,6 +71,14 @@ Imports support 2-4 distinct options, up to 50 questions, and files up to 2 MB. 
 
 Choose **Add to existing questions** (default) or **Replace existing questions**. Replacement asks for confirmation when questions already exist. The empty starting question is treated as a placeholder when adding. Imported questions remain editable and are not saved automatically; select **Save draft** to persist them. The title is preserved, or derived from the filename when blank.
 
+### Export a questionnaire for reuse
+
+In the host studio, complete the quiz title and questions, then select **Export CSV**. The downloaded UTF-8 CSV uses the quiz title as its filename and includes all questions, answer options, correct-answer letters, and timers. You do not need to save the draft first.
+
+To reuse it, select the exported file under **Question file**, choose add or replace mode, and click **Import questions**. You can edit it in Excel and save it as CSV or `.xlsx` before importing. The quiz title is not a CSV column: on import an existing title is retained, or a blank title is filled from the filename.
+
+Exports escape formula-like text for spreadsheet safety. Keep the generated `quizbeam_export` column (value `1`) so re-import restores the original text, including genuine apostrophes. Ordinary template imports without this column remain unchanged. Exported files contain the answer key; share them only with hosts.
+
 ## Persistence and boundaries
 
 - Room state and scores survive Worker restarts. Rooms expire **24 hours after creation**, including their player nicknames and results. Download results before expiry.

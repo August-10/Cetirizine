@@ -1,6 +1,6 @@
 import QRCode from "qrcode";
 import { validateQuiz, type Quiz, type Question, type Snapshot, type Standing } from "./game";
-import { importFile } from "./import";
+import { exportCsv, importFile } from "./import";
 
 interface Session {
   code: string;
@@ -179,10 +179,11 @@ function editor(load = true): void {
   if (load) readDraft();
   app.innerHTML = `
     <div class="page-heading"><div><div class="eyebrow">Host studio</div><h1>Your quiz. Your rules.</h1><p class="small">1,000 points per correct answer. No speed bonus.</p></div>
-      <div class="actions"><button id="save-draft" class="ghost">Save draft</button><button id="launch">Open the lobby &rarr;</button></div>
+      <div class="actions"><button id="export-questions" class="ghost">Export CSV</button><button id="save-draft" class="ghost">Save draft</button><button id="launch">Open the lobby &rarr;</button></div>
     </div>
     <section class="card"><label for="quiz-title">QUIZ TITLE</label><input id="quiz-title" maxlength="100" placeholder="e.g. Friday team trivia" value="${escape(draft.title)}">
       <p class="help">Build 1-50 multiple-choice questions. Your saved draft stays in this browser, not in a shared quiz library.</p>
+      <p class="help">Export CSV to keep an editable backup you can import later. Exports include correct answers; keep them for the host.</p>
       <div class="divider"></div>
       <h3>Import your questions</h3>
       <p class="help">Use a CSV or Excel .xlsx file (up to 2 MB). Excel imports the first worksheet. Files are read locally in your browser.</p>
@@ -233,6 +234,13 @@ function editor(load = true): void {
     const validated = validateQuiz(draft);
     localStorage.setItem("quizbeam-draft", JSON.stringify(validated));
     message("Draft saved in this browser.");
+  });
+  listen("#export-questions", () => {
+    captureDraft();
+    const csv = exportCsv(draft);
+    const filename = `${draft.title.trim().replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_")}.csv`;
+    downloadCsv(`\uFEFF${csv}`, filename);
+    message("CSV download started. You can import this file again in the host studio.");
   });
   listen("#launch", async () => {
     captureDraft();
@@ -398,12 +406,18 @@ function downloadResults(state: Snapshot): void {
     return `"${safe.replace(/"/g, '""')}"`;
   };
   const rows = [["Rank", "Nickname", "Points"], ...state.leaderboard.map(p => [p.rank, p.name, p.score])];
-  const blob = new Blob([rows.map(row => row.map(csvCell).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
+  downloadCsv(rows.map(row => row.map(csvCell).join(",")).join("\r\n"), `quizbeam-${state.code}-results.csv`);
+}
+
+function downloadCsv(csv: string, filename: string): void {
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = `quizbeam-${state.code}-results.csv`;
+  link.download = filename;
+  document.body.append(link);
   link.click();
+  link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { importCsv, importFile, importRows } from "./import";
+import Papa from "papaparse";
+import { exportCsv, importCsv, importFile, importRows } from "./import";
+import type { Quiz } from "./game";
 
 const headers = ["question", "option_a", "option_b", "option_c", "option_d", "correct_answer", "seconds"];
 const row = ["Capital of France?", "Paris", "Rome", "", "", "A", "30"];
@@ -10,6 +12,39 @@ describe("host questionnaire import", () => {
     expect(importCsv(csv)).toEqual([{
       text: "Pick a city,\nplease", options: ["Paris, France", "Rome"], correct: 0, seconds: 20,
     }]);
+  });
+
+  describe("host questionnaire export", () => {
+    it("round-trips quotes, commas, newlines, Unicode, 2-4 options, answer keys, and timers", () => {
+      const quiz: Quiz = {
+        title: "Reusable trivia",
+        questions: [
+          { text: 'Pick "Paris",\nthen confirm.', options: ["Paris, France", "Rome"], correct: 0, seconds: 5 },
+          { text: "Choose a drink", options: ["caf\u00e9", "tea", "water", "juice"], correct: 3, seconds: 120 },
+        ],
+      };
+      expect(importCsv(`\uFEFF${exportCsv(quiz)}`)).toEqual(quiz.questions);
+    });
+
+    it("escapes formula-like cells and preserves genuine apostrophes on re-import", () => {
+      const quiz: Quiz = {
+        title: "Math",
+        questions: [
+          { text: "=2+2?", options: ["-2", "+4", "@alias", "'quoted"], correct: 1, seconds: 30 },
+          { text: "'=a literal", options: ["'=literal", "''double"], correct: 0, seconds: 20 },
+        ],
+      };
+      const csv = exportCsv(quiz);
+      const exported = Papa.parse<string[]>(csv).data;
+      expect(exported[1]?.slice(0, 5)).toEqual(["'=2+2?", "'-2", "'+4", "'@alias", "''quoted"]);
+      expect(importCsv(csv)).toEqual(quiz.questions);
+      expect(importRows([headers, ["'=original", "'=option", "Other", "", "", "A", "30"]])[0]?.text).toBe("'=original");
+    });
+
+    it("rejects incomplete quizzes and unknown export markers", () => {
+      expect(() => exportCsv({ title: "", questions: [] })).toThrow();
+      expect(() => importRows([[...headers, "quizbeam_export"], [...row, "2"]])).toThrow("unrecognized quizbeam_export");
+    });
   });
 
   it("maps Excel-style numeric cells and reordered headers with an answer text", () => {

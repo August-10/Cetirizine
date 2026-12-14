@@ -1,8 +1,8 @@
 import Papa from "papaparse";
 import { readSheet } from "read-excel-file/web-worker";
-import { GameError, validateQuiz, type Question } from "./game";
+import { GameError, validateQuiz, type Question, type Quiz } from "./game";
 
-const columns = ["question", "option_a", "option_b", "option_c", "option_d", "correct_answer", "seconds"];
+const columns = ["question", "option_a", "option_b", "option_c", "option_d", "correct_answer", "seconds", "quizbeam_export"];
 const required = ["question", "option_a", "option_b", "correct_answer"];
 const maxFileSize = 2 * 1024 * 1024;
 
@@ -31,7 +31,14 @@ export function importRows(rows: readonly (readonly unknown[])[]): Question[] {
     }
     if (questions.length === 50) throw new GameError("Import at most 50 questions at a time.");
     const get = (name: string) => values[headers.indexOf(name)] ?? "";
-    const options = ["a", "b", "c", "d"].map(letter => get(`option_${letter}`));
+    const exportMarker = get("quizbeam_export");
+    if (exportMarker !== "" && exportMarker !== "1") throw new GameError(`Row ${i + 1}: unrecognized quizbeam_export value.`);
+    // Only our marked exports reverse the apostrophes used for spreadsheet safety.
+    const text = (name: string) => {
+      const value = get(name);
+      return exportMarker === "1" && /^'[=+\-@\t\r\n']/.test(value) ? value.slice(1) : value;
+    };
+    const options = ["a", "b", "c", "d"].map(letter => text(`option_${letter}`));
     while (options.at(-1) === "") options.pop();
     const correctAnswer = get("correct_answer");
     const correct = /^[a-d]$/i.test(correctAnswer)
@@ -39,7 +46,7 @@ export function importRows(rows: readonly (readonly unknown[])[]): Question[] {
       : options.findIndex(option => option.toLowerCase() === correctAnswer.toLowerCase());
     const secondsText = get("seconds");
     const seconds = secondsText === "" ? 30 : /^\d+$/.test(secondsText) ? Number(secondsText) : NaN;
-    const question: Question = { text: get("question"), options, correct, seconds };
+    const question: Question = { text: text("question"), options, correct, seconds };
     try {
       questions.push(validateQuiz({ title: "Import", questions: [question] }).questions[0]!);
     } catch (error) {
@@ -58,6 +65,17 @@ export function importCsv(text: string): Question[] {
     throw new GameError(`CSV could not be read${error.row === undefined ? "" : ` at row ${error.row + 1}`}: ${error.message}`);
   }
   return importRows(parsed.data);
+}
+
+export function exportCsv(quiz: Quiz): string {
+  const validated = validateQuiz(quiz);
+  return Papa.unparse({
+    fields: columns,
+    data: validated.questions.map(q => [
+      q.text, ...Array.from({ length: 4 }, (_, i) => q.options[i] ?? ""),
+      String.fromCharCode(65 + q.correct), q.seconds, "1",
+    ]),
+  }, { escapeFormulae: /^[=+\-@\t\r\n']/ });
 }
 
 export async function importFile(file: File): Promise<Question[]> {
