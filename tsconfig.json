@@ -15,5 +15,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src/client.ts", "src/game.ts", "src/game.test.ts"]
+  "include": ["src/client.ts", "src/game.ts", "src/game.test.ts", "src/import.ts", "src/import.test.ts"]
 }

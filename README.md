@@ -44,7 +44,7 @@ An **Initializing build environment** log alone does not indicate an application
 ## Play
 
 1. Select **Host a quiz**, sign in, and enter a title.
-2. Add 1-50 questions, four answer options, the correct answer, and a 5-120 second timer.
+2. Add 1-50 questions manually, or import CSV/Excel questions. Choose the correct answer and a 5-120 second timer.
 3. **Save draft** keeps the questionnaire in this browser's local storage. **Open the lobby** creates a fresh game.
 4. Display the lobby QR or share its link. Up to 200 players join with unique nicknames, without accounts.
 5. Start the quiz. The host sees questions but cannot submit answers. Players lock in one answer per round.
@@ -52,6 +52,24 @@ An **Initializing build environment** log alone does not indicate an application
 7. Show the top five after the final round. Download all player results as CSV.
 
 Each correct answer earns **1,000 points**, with **no speed bonus**. Incorrect or missing answers earn zero. Tied scores share competition ranks (1, 1, 3); join order is only a stable display tie-breaker. The top-five display contains at most five players, even when the fifth-place score is tied.
+
+## Import questions in the host studio
+
+Select **Download a template with five test questions**, edit it, choose a file, and click **Import questions**. CSV files must be comma-separated UTF-8; Excel files must use `.xlsx` (not legacy `.xls`). Only the first Excel worksheet is imported. Files are read locally, not uploaded to a third-party service.
+
+Use these headers (case-insensitive; spaces may replace underscores):
+
+| Column | Value |
+| --- | --- |
+| `question` | Question text |
+| `option_a`, `option_b` | Required answer options |
+| `option_c`, `option_d` | Optional additional options; do not leave gaps |
+| `correct_answer` | A-D (case-insensitive), or matching answer text (case-insensitive); a single A-D is interpreted as an option letter |
+| `seconds` | Optional integer from 5-120; blank defaults to 30 |
+
+Imports support 2-4 distinct options, up to 50 questions, and files up to 2 MB. Extra or duplicate column headers and invalid rows are rejected with an error; no partial questionnaire is imported. Blank rows are ignored. Excel date/boolean cells are rejected; format question and answer cells as text when necessary.
+
+Choose **Add to existing questions** (default) or **Replace existing questions**. Replacement asks for confirmation when questions already exist. The empty starting question is treated as a placeholder when adding. Imported questions remain editable and are not saved automatically; select **Save draft** to persist them. The title is preserved, or derived from the filename when blank.
 
 ## Persistence and boundaries
 

@@ -8,15 +8,18 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.worker.json",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "test": "vitest run src/game.test.ts",
+    "test": "vitest run src/game.test.ts src/import.test.ts",
     "test:integration": "node --test tests/worker.integration.mjs"
   },
   "dependencies": {
-    "qrcode": "^1.5.4"
+    "papaparse": "^5.7.2",
+    "qrcode": "^1.5.4",
+    "read-excel-file": "^9.3.28"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "latest",
     "@types/node": "^24.0.0",
+    "@types/papaparse": "^5.3.16",
     "@types/qrcode": "^1.5.5",
     "esbuild": "^0.28.1",
     "typescript": "^5.9.3",

@@ -1,5 +1,6 @@
 import QRCode from "qrcode";
 import { validateQuiz, type Quiz, type Question, type Snapshot, type Standing } from "./game";
+import { importFile } from "./import";
 
 interface Session {
   code: string;
@@ -182,6 +183,13 @@ function editor(load = true): void {
     </div>
     <section class="card"><label for="quiz-title">QUIZ TITLE</label><input id="quiz-title" maxlength="100" placeholder="e.g. Friday team trivia" value="${escape(draft.title)}">
       <p class="help">Build 1-50 multiple-choice questions. Your saved draft stays in this browser, not in a shared quiz library.</p>
+      <div class="divider"></div>
+      <h3>Import your questions</h3>
+      <p class="help">Use a CSV or Excel .xlsx file (up to 2 MB). Excel imports the first worksheet. Files are read locally in your browser.</p>
+      <p class="help"><a href="/quiz-import-template.csv" download>Download a template with five test questions</a>. Set correct_answer to A-D or the exact answer text. Blank seconds uses 30.</p>
+      <label for="import-file">QUESTION FILE</label><input id="import-file" type="file" accept=".csv,.xlsx">
+      <label for="import-mode">IMPORT MODE</label><select id="import-mode"><option value="append">Add to existing questions</option><option value="replace">Replace existing questions</option></select>
+      <button id="import-questions" class="ghost full">Import questions</button>
     </section>
     <div id="question-list">${draft.questions.map((q, i) => `
       <section class="card editor-question">
@@ -196,6 +204,25 @@ function editor(load = true): void {
       </section>`).join("")}</div>
     <button id="add-question" class="ghost full" ${draft.questions.length >= 50 ? "disabled" : ""}>+ Add a question</button>`;
   listen("#add-question", () => { captureDraft(); draft.questions.push(blankQuestion()); editor(false); });
+  listen("#import-questions", async () => {
+    const file = app.querySelector<HTMLInputElement>("#import-file")!.files?.[0];
+    if (!file) throw new Error("Choose a question file to import.");
+    const mode = app.querySelector<HTMLSelectElement>("#import-mode")!.value;
+    const generation = view;
+    await busy(app.querySelector<HTMLButtonElement>("#import-questions")!, async () => {
+      const imported = await importFile(file);
+      if (view !== generation) return;
+      captureDraft();
+      const existing = draft.questions.length === 1 && !draft.questions[0]!.text.trim() &&
+        draft.questions[0]!.options.every(option => !option.trim()) ? [] : draft.questions;
+      if (mode === "replace" && existing.length && !confirm(`Replace all ${existing.length} existing questions with ${imported.length} imported questions?`)) return;
+      const questions = mode === "replace" ? imported : [...existing, ...imported];
+      if (questions.length > 50) throw new Error("A quiz can have at most 50 questions. Choose replace mode or import fewer questions.");
+      draft = { title: draft.title.trim() ? draft.title : file.name.replace(/\.(csv|xlsx)$/i, "").slice(0, 100), questions };
+      editor(false);
+      message(`Imported ${imported.length} questions. Review them, then save your draft or open the lobby.`);
+    });
+  });
   app.querySelectorAll<HTMLButtonElement>(".remove-question").forEach(button => button.addEventListener("click", () => {
     captureDraft();
     draft.questions.splice(Number(button.dataset.index), 1);
