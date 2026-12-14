@@ -25,6 +25,22 @@ npm run deploy
 
 Enter your host password at the secret prompt; never commit it. Wrangler deploys static assets, the API, and SQLite-backed Durable Objects for persistent game rooms. Use the resulting `workers.dev` HTTPS URL, or attach a custom domain in the Cloudflare dashboard. No Tunnel or always-on personal computer is needed. You need a Cloudflare account with Workers and Durable Objects available; billing and usage limits depend on your plan.
 
+### Deploy through the GitHub-connected Cloudflare dashboard
+
+The Worker name in `wrangler.jsonc` is `cetirizine`, matching the Cloudflare project. Quizbeam remains the app's display name.
+
+Push the latest code to your connected GitHub branch, then use these build settings:
+
+- **Root directory:** repository root (`/`)
+- **Build command:** leave empty; Wrangler's custom build runs `npm run build`
+- **Deploy command:** `npx wrangler deploy`
+
+Wrangler builds the browser bundle automatically during development and deployment. Do not commit the generated `public/app.js`.
+
+In the Worker's **Settings > Variables and Secrets**, add `HOST_PASSWORD` as a **Secret** for production. This is a runtime secret, not a build variable; never add its value to GitHub or `wrangler.jsonc`. Redeploy after configuring it.
+
+An **Initializing build environment** log alone does not indicate an application failure. If the build fails, inspect the later build/deploy logs.
+
 ## Play
 
 1. Select **Host a quiz**, sign in, and enter a title.
