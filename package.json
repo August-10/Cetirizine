@@ -1,0 +1,26 @@
+{
+  "name": "quizbeam",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "npm run typecheck && esbuild src/client.ts --bundle --minify --outfile=public/app.js",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.worker.json",
+    "dev": "npm run build && wrangler dev",
+    "deploy": "npm run build && wrangler deploy",
+    "test": "vitest run src/game.test.ts",
+    "test:integration": "node --test tests/worker.integration.mjs"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "latest",
+    "@types/node": "^24.0.0",
+    "@types/qrcode": "^1.5.5",
+    "esbuild": "^0.28.1",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.0.0"
+  }
+}
